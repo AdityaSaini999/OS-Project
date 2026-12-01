@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Task Manager</title>
+    <style>
+        body {
+            background-color: #1e1e24;
+            color: #e0e0e0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 30px;
+        }
+        h1 {
+            text-align: center;
+            color: #4dd0e1;
+            margin-bottom: 25px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background-color: #26262e;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        th, td {
+            padding: 12px 16px;
+            text-align: left;
+            border-bottom: 1px solid #383844;
+        }
+        th {
+            color: #4dd0e1;
+            background-color: #1a1a20;
+            font-weight: 600;
+        }
+        tr.anomaly {
+            background-color: rgba(239, 68, 68, 0.25);
+            color: #ff8a8a;
+            font-weight: bold;
+        }
+        .status-normal {
+            color: #4ade80;
+        }
+        .status-anomaly {
+            color: #ff5252;
+        }
+    </style>
+</head>
+<body>
+    <h1>AI-Powered Task Manager</h1>
+
+    <table>
+        <thead>
+            <tr>
+                <th>PID</th>
+                <th>Process Name</th>
+                <th>CPU %</th>
+                <th>Memory %</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody id="process-table-body">
+            <tr>
+                <td colspan="5">Loading live OS processes...</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <script>
+        async function fetchProcesses() {
+            try {
+                const response = await fetch('/api/processes');
+                const processes = await response.json();
+
+                const tableBody = document.getElementById('process-table-body');
+                tableBody.innerHTML = '';
+
+                processes.forEach(proc => {
+                    const row = document.createElement('tr');
+
+                    if (proc.is_anomaly) {
+                        row.classList.add('anomaly');
+                    }
+
+                    const statusText = proc.is_anomaly
+                        ? '<span class="status-anomaly">Anomaly Detected</span>'
+                        : '<span class="status-normal">Normal</span>';
+
+                    row.innerHTML = `
+                        <td>${proc.pid}</td>
+                        <td>${proc.name}</td>
+                        <td>${proc.cpu_percent}%</td>
+                        <td>${proc.memory_percent}%</td>
+                        <td>${statusText}</td>
+                    `;
+
+                    tableBody.appendChild(row);
+                });
+            } catch (error) {
+                console.error('Error fetching process data:', error);
+            }
+        }
+
+        // Load immediately, then refresh every 3 seconds
+        fetchProcesses();
+        setInterval(fetchProcesses, 3000);
+    </script>
+</body>
+</html>
